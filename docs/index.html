@@ -1,0 +1,64 @@
+
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Delivery diagnostics</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#182d3c;font:16px/1.55 'Segoe UI',sans-serif}
+main{max-width:960px;margin:auto;padding:36px 18px 70px}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;margin:0 0 20px}h2{margin:0 0 8px;font-size:21px}
+section{background:white;border:1px solid #ced8dc;border-radius:12px;padding:22px;margin:16px 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}input[type=submit],select,a.action{font:inherit;border:1px solid #8499a3;border-radius:6px;padding:7px 12px;background:white;color:#163949;cursor:pointer}
+input.primary{background:#075968;color:white}a{color:#075968}label{display:block;font-weight:600}small{color:#455e68}
+summary{cursor:pointer;font-weight:600;padding:10px 0}details{border-top:1px solid #dae1e3}pre{background:#152e39;color:#eef7f7;padding:14px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #bb5700;outline-offset:3px}.meta{overflow-wrap:anywhere}
+</style></head><body><main><small>Interactive preview · synthetic data · <a href="./article.html">read the full article</a> · <a href="https://github.com/AlexanderVasilenko/delivery-diagnostics">source on GitHub</a></small><h1>Delivery diagnostics</h1><section><h2>Request evidence</h2>
+<form method="post" action="./DeliveryDiagnostics.aspx" id="ctl00">
+
+
+
+
+<label for="ddlLogType">Log category</label><select name="ddlLogType" id="ddlLogType">
+	<option value="log">log</option>
+	<option value="404">404</option>
+	<option value="Client">Client</option>
+	<option value="Crawling">Crawling</option>
+	<option value="EDS">EDS</option>
+	<option value="EXM">EXM</option>
+	<option value="FXM">FXM</option>
+	<option value="Owin">Owin</option>
+	<option value="Publishing">Publishing</option>
+	<option value="Search">Search</option>
+	<option value="SPE">SPE</option>
+	<option value="Sitecron">Sitecron</option>
+	<option value="WebDAV">WebDAV</option>
+
+</select><div class="actions">
+<input type="submit" name="ctl01" value="Read log tail" class="primary" />
+<input type="submit" name="ctl02" value="List DLLs and configs" />
+</div></form><small>Log requests sample the latest 8 KiB. Inventory covers bin and App_Config. The real admin page also has an "Analyze responses with AI" button that runs a local or remote summary over whatever's already shown above — not modelled in this static preview.</small></section>
+
+<div id="results"></div></main>
+<script>
+const ops=['log','inventory'];
+const buttons=[...document.querySelectorAll('input[type=submit]')];
+const category=document.querySelector('select');
+const output=document.querySelector('#results');
+let timer;
+function show(op){
+ clearTimeout(timer);
+ const cat=category.value;
+ const id=crypto.randomUUID();
+ const time=new Date().toISOString().slice(11,19)+' UTC';
+ output.innerHTML='<section><h2>Instance replies</h2><p class="meta"></p><p role="status">Awaiting CD responses.</p><div class="entries"></div></section>';
+ output.querySelector('.meta').textContent=op+' '+(op==='inventory'?'':cat)+' · '+time+' · Request '+id;
+ const entries=output.querySelector('.entries');
+ function ready(){
+ entries.replaceChildren();
+ output.querySelector('[role=status]').textContent='2 responding instances · Sample replies';
+ const refresh=document.createElement('button');refresh.textContent='Refresh replies';refresh.onclick=ready;entries.append(refresh);
+ const texts=op==='inventory'?['bin/Demo.Search.dll | 1.4.2 | 2026-11-20 09:14:02Z','bin/Demo.Search.dll | 1.4.1 | 2026-11-20 09:14:02Z']:['['+cat+'] '+cat+'.demo.txt\n12 14:32:08 ERROR Search request timed out.','['+cat+'] No matching log.'];
+ texts.forEach((s,i)=>{const d=document.createElement('details');d.open=true;const h=document.createElement('summary');h.textContent='CD-0'+(i+1);const pre=document.createElement('pre');pre.textContent=s;d.append(h,pre);entries.append(d)});
+ }
+ timer=setTimeout(ready,350);
+}
+document.querySelector('form').onsubmit=e=>e.preventDefault();
+buttons.forEach((b,i)=>b.onclick=e=>{e.preventDefault();show(ops[i]);});
+</script>
+</body></html>
