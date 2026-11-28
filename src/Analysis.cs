@@ -80,11 +80,19 @@ namespace DeliveryDiagnostics
             if (string.IsNullOrEmpty(endpoint))
                 return "No analyzer endpoint configured (DeliveryDiagnostics.AnalyzerEndpoint).";
 
+            var key = Settings.GetSetting("DeliveryDiagnostics.AnalyzerKey");
+            if (string.IsNullOrEmpty(key))
+                return "No analyzer key configured (DeliveryDiagnostics.AnalyzerKey) — the sidecar refuses unauthenticated requests by default.";
+
             try
             {
                 var requestBody = Json.Serialize(new Dictionary<string, string> { { "text", snapshotText } });
-                var content = new StringContent(requestBody, Encoding.UTF8, "application/json");
-                var response = Http.PostAsync(endpoint, content).GetAwaiter().GetResult();
+                var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint)
+                {
+                    Content = new StringContent(requestBody, Encoding.UTF8, "application/json")
+                };
+                httpRequest.Headers.Add("X-Analyzer-Key", key);
+                var response = Http.SendAsync(httpRequest).GetAwaiter().GetResult();
                 var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
 
                 if (!response.IsSuccessStatusCode)

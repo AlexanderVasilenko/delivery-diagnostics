@@ -18,6 +18,7 @@ namespace DeliveryDiagnostics
         private static void Handle(SnapshotRequest request)
         {
             if (request == null || request.Id == Guid.Empty || request.ExpiresUtc < DateTime.UtcNow) return;
+            if (!Transport.Verify(request)) return;
             string text;
             try
             {

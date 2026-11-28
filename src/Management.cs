@@ -34,6 +34,7 @@ namespace DeliveryDiagnostics
         {
             if (reply == null || String.IsNullOrWhiteSpace(reply.Instance) || reply.Instance.Length > 256
                 || reply.Text == null || reply.Text.Length > 10000) return;
+            if (!Transport.Verify(reply)) return;
             var results = HttpRuntime.Cache[Key(reply.Id)] as ConcurrentDictionary<string,string>;
             if (results != null) results.TryAdd(reply.Instance, reply.Text);
         }

@@ -14,8 +14,8 @@ protected override void OnInit(EventArgs e)
 
 protected void Capture(object sender, EventArgs args)
 {
-    if (!String.Equals(Request.Form["token"], Session["DD.Token"] as string, StringComparison.Ordinal)
-        || Session["DD.Token"] == null) throw new HttpException(403, "Invalid token");
+    if (Session["DD.Token"] == null || !Transport.FixedTimeEquals(Request.Form["token"], Session["DD.Token"] as string))
+        throw new HttpException(403, "Invalid token");
 
     System.Web.UI.WebControls.Button button = (System.Web.UI.WebControls.Button)sender;
 
@@ -65,6 +65,11 @@ protected Dictionary<string, string> CurrentAnalysis()
 protected static bool LooksUnhealthy(string text)
 {
     return text != null && text.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0;
+}
+
+protected static bool SharedSecretConfigured()
+{
+    return !String.IsNullOrEmpty(Sitecore.Configuration.Settings.GetSetting("DeliveryDiagnostics.SharedSecret"));
 }
 </script>
 <!doctype html>
@@ -148,12 +153,26 @@ protected static bool LooksUnhealthy(string text)
     display: block; margin-bottom: 0.35rem;
   }
   .empty { color: #8a959b; font-size: 0.9rem; padding: 0.5rem 0; }
+  .warn-banner {
+    background: #2a2311; border: 1px solid #6b5518; border-radius: 8px;
+    padding: 0.8rem 1.1rem; margin-bottom: 1.4rem; font-size: 0.85rem; color: #e3c77e;
+  }
+  .warn-banner code { font-family: ui-monospace, Consolas, monospace; }
 </style>
 </head>
 <body>
 <div class="page">
   <h1>Delivery Diagnostics</h1>
   <p class="lede">Pull a log tail or a bin/App_Config inventory from every reachable Content Delivery instance.</p>
+
+  <% if (!SharedSecretConfigured()) { %>
+  <div class="warn-banner">
+    &#9888; <code>DeliveryDiagnostics.SharedSecret</code> is not configured on this role. Requests and replies
+    travelling over the shared event queue are not authenticated — anyone with write access to that database
+    can forge a reply or trigger a snapshot on any CD. Set the same secret on every role to require signed,
+    verified traffic. See the README's "Trust model" section.
+  </div>
+  <% } %>
 
   <div class="panel">
     <h2>Request</h2>
